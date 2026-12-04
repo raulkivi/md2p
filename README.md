@@ -52,6 +52,11 @@ cd md2p
 ```
 
 `./install.sh --uninstall` removes it from the default location.
+For a custom install, pass the same directory:
+
+```bash
+./install.sh --uninstall --dest "$HOME/bin"
+```
 
 Make sure the install directory is on your `PATH`, for example in your shell profile:
 
