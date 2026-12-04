@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- `install.sh --uninstall` accepts `--dest DIR`, so a copy installed with
+  `--dest` can be removed. Previously it only looked in the default location.
+- `--uninstall` exits with an error when `md2p` is not in the directory,
+  instead of reporting a removal that did not happen.
+- `install.sh` rejects unknown options. The post-install message shows the
+  matching uninstall command for custom installs.
+
 ## [1.1.0] - 2026-11-19
 
 ### Added

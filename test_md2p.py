@@ -1,6 +1,10 @@
 """Tests for md2p - Markdown to Print."""
 
+import os
 import re
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -823,3 +827,52 @@ class TestWarningMarkerSurvivesInlineFormatting:
     def test_no_stray_escape_from_marker(self):
         out = render_markdown(_replace_nonprintable('x\u200b](u)'))
         assert not re.search(r'\x1b(?!\[)', out)
+
+
+# ---------------------------------------------------------------------------
+# install.sh
+# ---------------------------------------------------------------------------
+
+INSTALLER = Path(__file__).parent / 'install.sh'
+
+
+def run_installer(home, *args, **env):
+    full_env = {k: v for k, v in os.environ.items() if k != 'XDG_BIN_HOME'}
+    full_env.update(HOME=str(home), **env)
+    return subprocess.run(
+        ['bash', str(INSTALLER), *args],
+        env=full_env, capture_output=True, text=True,
+    )
+
+
+@pytest.mark.skipif(shutil.which('bash') is None, reason='bash required')
+class TestInstaller:
+    def test_uninstall_with_dest_removes_custom_copy(self, tmp_path):
+        custom = tmp_path / 'bin'
+        assert run_installer(tmp_path, '--dest', str(custom)).returncode == 0
+        assert (custom / 'md2p').exists()
+        result = run_installer(tmp_path, '--uninstall', '--dest', str(custom))
+        assert result.returncode == 0
+        assert not (custom / 'md2p').exists()
+
+    def test_dest_after_uninstall_or_before_both_work(self, tmp_path):
+        custom = tmp_path / 'bin'
+        run_installer(tmp_path, '--dest', str(custom))
+        run_installer(tmp_path, '--dest', str(custom), '--uninstall')
+        assert not (custom / 'md2p').exists()
+
+    def test_uninstall_reports_missing_file(self, tmp_path):
+        result = run_installer(tmp_path, '--uninstall')
+        assert result.returncode == 1
+        assert 'not found' in result.stderr
+
+    def test_install_message_shows_dest_in_uninstall_command(self, tmp_path):
+        custom = tmp_path / 'bin'
+        result = run_installer(tmp_path, '--dest', str(custom))
+        assert f'--uninstall --dest "{custom}"' in result.stdout
+
+    def test_dest_requires_argument(self, tmp_path):
+        assert run_installer(tmp_path, '--dest').returncode == 2
+
+    def test_unknown_option_fails(self, tmp_path):
+        assert run_installer(tmp_path, '--bogus').returncode == 2
