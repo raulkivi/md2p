@@ -1,6 +1,7 @@
 """Tests for md2p - Markdown to Print."""
 
 import re
+from urllib.parse import urlparse
 
 import pytest
 
@@ -19,6 +20,12 @@ from md2p import (
     parse_table_row,
     render_markdown,
 )
+
+
+def rendered_hosts(text):
+    """Hostnames of the http(s) URLs in rendered output, compared exactly."""
+    plain = re.sub(r'\x1b\[[0-9;]*m', '', text)
+    return {urlparse(u).hostname for u in re.findall(r'https?://[^\s)\]]+', plain)}
 
 
 # ---------------------------------------------------------------------------
@@ -153,7 +160,7 @@ class TestFormatInline:
     def test_link(self):
         result = format_inline('[example](http://example.com)')
         assert 'example' in result
-        assert 'http://example.com' in result
+        assert rendered_hosts(result) == {'example.com'}
         assert UNDERLINE in result
 
     def test_image(self):
@@ -453,7 +460,7 @@ class TestRenderMarkdown:
     def test_link(self):
         result = render_markdown('[example](http://example.com)')
         assert 'example' in result
-        assert 'http://example.com' in result
+        assert rendered_hosts(result) == {'example.com'}
         assert UNDERLINE in result
 
     def test_image(self):
